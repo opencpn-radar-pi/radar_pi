@@ -772,7 +772,7 @@ bool GarminxHDReceive::ProcessReport(const uint8_t *report, size_t len) {
 
         // The text need not be terminated, nor the packet as long as the struct.
         const size_t offset = offsetof(rad_pkt_0x099b, info);
-        const size_t room = len > offset ? std::min(len - offset, sizeof(packet->info)) : 0;
+        const size_t room = len > offset ? (std::min)(len - offset, sizeof(packet->info)) : 0;
         wxString info = wxString::FromAscii(packet->info, strnlen(packet->info, room));
         LOG_INFO(wxT("Garmin xHD 0x099b: error '%s'"), info.c_str());
         return true;

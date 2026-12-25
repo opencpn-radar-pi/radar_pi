@@ -510,7 +510,7 @@ bool GarminHDReceive::ProcessReport(const uint8_t *report, size_t len) {
         radar_line *line = (radar_line *)report;
         const size_t header_len = offsetof(radar_line, line_data);
         if ((size_t)len < header_len ||
-            std::min((size_t)line->scan_length, (size_t)GARMIN_HD_MAX_SPOKE_LEN / 2) > (size_t)len - header_len) {
+            (std::min)((size_t)line->scan_length, (size_t)GARMIN_HD_MAX_SPOKE_LEN / 2) > (size_t)len - header_len) {
           LOG_RECEIVE(wxT("%s spoke packet too short (%d)"), m_ri->m_name.c_str(), (int)len);
           return true;
         }

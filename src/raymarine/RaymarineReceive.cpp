@@ -1001,8 +1001,8 @@ void RaymarineReceive::ProcessScanData(const UINT8 *data, int len) {
       // whatever the lengths and fill counts in the packet say.
       const uint8_t *sData = (const uint8_t *)data + nextOffset + sizeof(SpokeData);
       const size_t available = len - nextOffset - sizeof(SpokeData);
-      const size_t packed_len = std::min((size_t)pSData->data_len, available);
-      const size_t raw_len = std::min((size_t)(pSData->length - 8), available);
+      const size_t packed_len = (std::min)((size_t)pSData->data_len, available);
+      const size_t raw_len = (std::min)((size_t)(pSData->length - 8), available);
       size_t iS = 0;
       size_t iD = 0;
       auto put = [&](uint8_t value) {
