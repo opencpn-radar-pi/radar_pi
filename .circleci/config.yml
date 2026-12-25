@@ -1,5 +1,5 @@
 ---
-version: 2.2
+version: 2.1
 
 debian-steps: &debian-steps
   steps:
@@ -24,25 +24,6 @@ flatpak-steps: &flatpak-steps
     - run: ci/git-push.sh /build-flatpak
 
 jobs:
-  build-bullseye:
-    docker:
-      - image: circleci/buildpack-deps:bullseye-scm
-    environment:
-      - OCPN_TARGET: bullseye
-      - TARGET_TUPLE: debian-x86_64;11;x86_64
-      - CMAKE_BUILD_PARALLEL_LEVEL: 2
-    <<: *debian-steps
-
-  build-bullseye-wx32:
-    docker:
-      - image: circleci/buildpack-deps:bullseye-scm
-    environment:
-      - OCPN_TARGET: bullseye
-      - BUILD_WX32: true
-      - TARGET_TUPLE: debian-wx32-x86_64;11;x86_64
-      - CMAKE_BUILD_PARALLEL_LEVEL: 2
-    <<: *debian-steps
-
   build-bookworm:
     machine:
       image: ubuntu-2204:current
@@ -240,33 +221,6 @@ jobs:
       - run: cd build-osx; /bin/bash < upload.sh
       - run: ci/git-push.sh  build-osx
 
-  build-macos-intel-legacy:
-      macos:
-        xcode: "14.3.1"
-      environment:
-        - OCPN_TARGET: macos
-        - CMAKE_BUILD_PARALLEL_LEVEL: 2
-        - OSX_ARCHITECTURES: x86_64
-      steps:
-        - checkout
-        - run: sudo chmod go+w /usr/local
-        - restore_cache:
-            key: "{{checksum \"build-deps/macos-cache-stamp\"}}\
-              -{{checksum \"cmake/MacosWxwidgets.cmake\"}}\
-              -{{checksum \"ci/circleci-build-macos.sh\"}}"
-        - run: ci/circleci-build-macos.sh
-        - save_cache:
-            key: "{{checksum \"build-deps/macos-cache-stamp\"}}\
-              -{{checksum \"cmake/MacosWxwidgets.cmake\"}}\
-              -{{checksum \"ci/circleci-build-macos.sh\"}}"
-            paths:
-              - /tmp/local.cache.tar
-              - /Users/distiller/project/cache
-        - run: >
-            sh -c "otool -L build-osx/app/*/OpenCPN.app/Contents/PlugIns/*.dylib"
-        - run: cd build-osx; /bin/bash < upload.sh
-        - run: ci/git-push.sh  build-osx
-
   build-android-arm64:
     docker:
       - image: cimg/android:2023.08-ndk
@@ -322,19 +276,10 @@ workflows:
       - build-macos-universal:
           <<: *std-filters
 
-      - build-macos-intel-legacy:
-          <<: *std-filters
-
       - build-android-arm64:
           <<: *std-filters
 
       - build-android-armhf:
-          <<: *std-filters
-
-      - build-bullseye-wx32:
-          <<: *std-filters
-
-      - build-bullseye:
           <<: *std-filters
 
       - build-bookworm-arm64:
