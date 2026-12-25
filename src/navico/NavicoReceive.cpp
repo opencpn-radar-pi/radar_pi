@@ -33,6 +33,8 @@
 
 #include "NavicoReceive.h"
 
+#include <cstring>
+
 #include "MessageBox.h"
 #include "NavicoControl.h"
 
@@ -1160,9 +1162,10 @@ struct RadarReport_01B2 {
 
 #pragma pack(pop)
 
-static void AppendChar16String(wxString &dest, uint16_t *src) {
-  for (; *src; src++) {
-    wchar_t wc = (wchar_t)*src;
+// The radar need not terminate the string, so stop at the end of the field too.
+static void AppendChar16String(wxString &dest, const uint16_t *src, size_t max) {
+  for (size_t i = 0; i < max && src[i]; i++) {
+    wchar_t wc = (wchar_t)src[i];
     dest << wc;
   }
 }
@@ -1269,9 +1272,9 @@ bool NavicoReceive::ProcessReport(const uint8_t *report, size_t len) {
         wxString ts;
 
         ts << wxT("Firmware ");
-        AppendChar16String(ts, s->firmware_date);
+        AppendChar16String(ts, s->firmware_date, ARRAY_SIZE(s->firmware_date));
         ts << wxT(" ");
-        AppendChar16String(ts, s->firmware_time);
+        AppendChar16String(ts, s->firmware_time, ARRAY_SIZE(s->firmware_time));
 
         SetFirmware(ts);
 
@@ -1399,7 +1402,8 @@ bool NavicoReceive::ProcessReport(const uint8_t *report, size_t len) {
       case (66 << 8) + 0x12: {  // 66 bytes starting with 12 C4
         RadarReport_12C4_66 *s = (RadarReport_12C4_66 *)report;
         wxString sn = "#";
-        sn << s->serialno;
+        const char *serialno = (const char *)s->serialno;
+        sn << wxString::FromAscii(serialno, strnlen(serialno, sizeof(s->serialno)));
         LOG_RECEIVE(wxT("%s RadarReport_12C4_66 serialno=%s"), m_ri->m_name.c_str(), sn);
         break;
       }

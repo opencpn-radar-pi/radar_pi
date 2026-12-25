@@ -33,6 +33,9 @@
 
 #include "GarminHDReceive.h"
 
+#include <algorithm>
+#include <cstddef>
+
 PLUGIN_BEGIN_NAMESPACE
 
 /*
@@ -90,7 +93,8 @@ void GarminHDReceive::ProcessFrame(radar_line *packet) {
   uint8_t *p, *s;
 
   if (packet->scan_length * 2 > GARMIN_HD_MAX_SPOKE_LEN) {
-    LOG_INFO(wxT("%s truncating data, %d longer than expected max length %d"), packet->scan_length * 8, GARMIN_HD_MAX_SPOKE_LEN);
+    LOG_INFO(wxT("%s truncating data, %d longer than expected max length %d"), m_ri->m_name.c_str(), packet->scan_length * 2,
+             GARMIN_HD_MAX_SPOKE_LEN);
     packet->scan_length = GARMIN_HD_MAX_SPOKE_LEN / 2;
   }
 
@@ -504,6 +508,12 @@ bool GarminHDReceive::ProcessReport(const uint8_t *report, size_t len) {
     switch (packet_type) {
       case 0x2a3: {
         radar_line *line = (radar_line *)report;
+        const size_t header_len = offsetof(radar_line, line_data);
+        if ((size_t)len < header_len ||
+            std::min((size_t)line->scan_length, (size_t)GARMIN_HD_MAX_SPOKE_LEN / 2) > (size_t)len - header_len) {
+          LOG_RECEIVE(wxT("%s spoke packet too short (%d)"), m_ri->m_name.c_str(), (int)len);
+          return true;
+        }
 
         ProcessFrame(line);
         m_no_spoke_timeout = -5;
