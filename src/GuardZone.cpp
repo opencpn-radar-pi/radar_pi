@@ -71,16 +71,16 @@ void GuardZone::ProcessSpoke(RadarInfo* ri, SpokeBearing angle, uint8_t* data, s
   if (range_start < start_radius) {
     range_start = start_radius;
   }
-  if (range_end > len) {
-    range_end = len;
+  if (range_end >= len) {  // the loops below include range_end
+    range_end = len - 1;
   }
   switch (m_type) {
     case GZ_ARC:
        if ((degAngle >= m_start_bearing && degAngle < m_end_bearing) ||
           (m_start_bearing >= m_end_bearing && (degAngle >= m_start_bearing || degAngle < m_end_bearing))) {
         if (range_start < len) {
-          if (range_end > len) {
-            range_end = len;
+          if (range_end >= len) {
+            range_end = len - 1;
           }
           for (size_t r = range_start; r <= range_end; r++) {
             if (data[r] >= m_pi->m_settings.threshold_blue) {
@@ -100,8 +100,8 @@ void GuardZone::ProcessSpoke(RadarInfo* ri, SpokeBearing angle, uint8_t* data, s
 
     case GZ_CIRCLE:
       if (range_start < len) {
-        if (range_end > len) {
-          range_end = len;
+        if (range_end >= len) {
+          range_end = len - 1;
         }
 
         for (size_t r = range_start; r <= range_end; r++) {

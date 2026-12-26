@@ -33,6 +33,9 @@
 
 #include "navico/NavicoLocate.h"
 
+#include <cstddef>
+#include <cstring>
+
 #include "RadarInfo.h"
 
 PLUGIN_BEGIN_NAMESPACE
@@ -294,12 +297,14 @@ bool NavicoLocate::ProcessReport(const NetworkAddress &radar_address, const Netw
   if (report[0] == 01 && report[1] == 0xB1) {  // Wake radar
     LOG_VERBOSE(wxT("Wake radar request from %s"), radar_address.FormatNetworkAddress());
   }
-  if (report[0] == 01 && report[1] == 0xB2) {  // Common Navico message from 4G++
+  if (len >= offsetof(RadarReport_01B2, u8) && report[0] == 01 &&
+      report[1] == 0xB2) {  // Common Navico message from 4G++
     RadarReport_01B2 *data = (RadarReport_01B2 *)report;
+    const wxString serialNr = wxString::FromAscii(data->serialno, strnlen(data->serialno, sizeof(data->serialno)));
     wxCriticalSectionLocker lock(m_exclusive);
 
     RadarLocationInfo infoA;
-    infoA.serialNr = wxString::FromAscii(data->serialno);
+    infoA.serialNr = serialNr;
     infoA.spoke_data_addr = NetworkAddress(data->addrDataA);
     infoA.report_addr = NetworkAddress(data->addrReportA);
     infoA.send_command_addr = NetworkAddress(data->addrSendA);
@@ -319,7 +324,7 @@ bool NavicoLocate::ProcessReport(const NetworkAddress &radar_address, const Netw
 
     if (len > 150) {  // for 3G radar len == 150, no B available
       RadarLocationInfo infoB;
-      infoB.serialNr = wxString::FromAscii(data->serialno);
+      infoB.serialNr = serialNr;
       infoB.spoke_data_addr = NetworkAddress(data->addrDataB);
       infoB.report_addr = NetworkAddress(data->addrReportB);
       infoB.send_command_addr = NetworkAddress(data->addrSendB);

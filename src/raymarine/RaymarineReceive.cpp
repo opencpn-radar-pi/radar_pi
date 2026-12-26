@@ -36,6 +36,8 @@
 
 #include "RaymarineReceive.h"
 
+#include <algorithm>
+
 #include "MessageBox.h"
 #include "RME120Control.h"
 
@@ -381,6 +383,9 @@ void RaymarineReceive::ProcessFrame(const UINT8 *data, size_t len) {  // This is
         break;
       case 0x00280001:  // type and serial for Quantum radar
         LOG_BINARY_RECEIVE(wxT("received frame 0x00280001"), data, len);
+        if (len < 17) {
+          break;
+        }
         IF_serial = wxString::FromAscii(data + 10, 7);
         MOD_serial = wxString::FromAscii(data + 4, 6);
         if (MOD_serial == _("E70498")) {
@@ -560,6 +565,10 @@ struct RMRadarFixedReport {
 static bool s_print_range = true;
 
 void RaymarineReceive::ProcessQuantumReport(const UINT8 *data, int len) {
+  if (len < (int)sizeof(QuantumRadarReport)) {
+    LOG_RECEIVE(wxT("%s QuantumReport too short (%d)"), m_ri->m_name.c_str(), len);
+    return;
+  }
   QuantumRadarReport *bl_pter = (QuantumRadarReport *)data;
   wxString s;
 
@@ -606,6 +615,10 @@ void RaymarineReceive::ProcessQuantumReport(const UINT8 *data, int len) {
   }
 
   int range_id = bl_pter->range_index;
+  if (range_id >= 20) {  // only the first 20 ranges are filled in above
+    m_range_meters = 1;
+    return;
+  }
   LOG_VERBOSE(wxT("range index=%i, range = %i"), range_id, m_ri->m_radar_ranges[range_id]);
   if ((m_ri->m_radar_ranges[range_id] * 2) != m_range_meters) {
     if (m_pi->m_settings.verbose >= 1) {
@@ -680,9 +693,17 @@ void RaymarineReceive::ProcessQuantumReport(const UINT8 *data, int len) {
 }
 
 void RaymarineReceive::ProcessRMReport(const UINT8 *data, int len) {
+  if (len < (int)sizeof(RMRadarReport)) {
+    LOG_RECEIVE(wxT("%s RMReport too short (%d)"), m_ri->m_name.c_str(), len);
+    return;
+  }
   RMRadarReport *bl_pter = (RMRadarReport *)data;
   wxString s;
   bool HDtype = bl_pter->field01 == 0x00018801;
+  if (HDtype && len <= 296) {  // the HD range index is at 296
+    LOG_RECEIVE(wxT("%s RMReport too short for HD (%d)"), m_ri->m_name.c_str(), len);
+    return;
+  }
 
   LOG_BINARY_REPORTS(wxString::Format(wxT("%s RMReport"), m_ri->m_name.c_str()), data, len);
 
@@ -730,6 +751,10 @@ void RaymarineReceive::ProcessRMReport(const UINT8 *data, int len) {
       range_id = data[296];
     } else {
       range_id = bl_pter->range_id;
+    }
+    if (range_id >= 11) {  // only the first 11 ranges are filled in above
+      m_range_meters = 1;
+      return;
     }
 
     if ((m_ri->m_radar_ranges[range_id] * 2) != m_range_meters) {
@@ -925,7 +950,7 @@ void RaymarineReceive::ProcessScanData(const UINT8 *data, int len) {
     int headerIdx = 0;
     int nextOffset = sizeof(Header1);
 
-    while (nextOffset < len) {
+    while (nextOffset + (int)sizeof(Header3) <= len) {
       Header3 *sHeader = (Header3 *)(data + nextOffset);
       if (sHeader->field01 != 0x00000001 || sHeader->length != 0x00000028) {
         LOG_RECEIVE(wxT("ProcessScanData::Scan header #%d (%d) - %x, %x.\n"), headerIdx, nextOffset, sHeader->field01,
@@ -947,82 +972,81 @@ void RaymarineReceive::ProcessScanData(const UINT8 *data, int len) {
       }
 
       nextOffset += sizeof(Header3);
+      if (nextOffset + (int)sizeof(Header2) > len) {
+        break;
+      }
       Header2 *nHeader = (Header2 *)(data + nextOffset);
       if (nHeader->field01 == 0x00000002) {
         if (nHeader->length != 0x0000001c) {
           LOG_RECEIVE(wxT("ProcessScanData::Opt header #%d part 2 check failed.\n"), headerIdx);
         }
+        if (nHeader->length > (uint32_t)(len - nextOffset)) {
+          break;
+        }
         nextOffset += nHeader->length;
       }
+      if (nextOffset + (int)sizeof(SpokeData) > len) {
+        break;
+      }
       SpokeData *pSData = (SpokeData *)(data + nextOffset);
-      if ((pSData->field01 & 0x7fffffff) != 0x00000003 || pSData->length < pSData->data_len + 8) {
+      if ((pSData->field01 & 0x7fffffff) != 0x00000003 || pSData->length < 8 || pSData->data_len > pSData->length - 8 ||
+          pSData->length > (uint32_t)(len - nextOffset)) {
         LOG_RECEIVE(wxT("ProcessScanData::Scan data header #%d check failed %x, %d, %d.\n"), headerIdx, pSData->field01,
                     pSData->length, pSData->data_len);
         break;
       }
-      UINT8 unpacked_data[10240], *dataPtr = 0;
+      UINT8 unpacked_data[10240] = {0}, *dataPtr = 0;
 
-      uint8_t *dData = (uint8_t *)unpacked_data;
-      uint8_t *sData = (uint8_t *)data + nextOffset + sizeof(SpokeData);
+      // Reads stay inside the datagram and writes inside unpacked_data,
+      // whatever the lengths and fill counts in the packet say.
+      const uint8_t *sData = (const uint8_t *)data + nextOffset + sizeof(SpokeData);
+      const size_t available = len - nextOffset - sizeof(SpokeData);
+      const size_t packed_len = (std::min)((size_t)pSData->data_len, available);
+      const size_t raw_len = (std::min)((size_t)(pSData->length - 8), available);
+      size_t iS = 0;
+      size_t iD = 0;
+      auto put = [&](uint8_t value) {
+        if (iD < sizeof(unpacked_data)) {
+          unpacked_data[iD] = value;
+        }
+        iD++;
+      };
 
-      unsigned int iS = 0;
-      unsigned int iD = 0;
-      // LOG_BINARY_RECEIVE(wxT("spoke data sData"), sData, pSData->data_len);
-      while (iS < pSData->data_len) {
-        if (HDtype) {
-          if (iD >= 1024) {  // remove trailing zero's
+      while (iS < packed_len && iD < returns_per_line) {
+        if (sData[iS] != 0x5c) {
+          if (HDtype) {
+            put(sData[iS]);
+          } else {
+            put(((sData[iS] & 0x0f) << 4) + 0x0f);
+            put((sData[iS] & 0xf0) + 0x0f);
+          }
+          iS++;
+        } else {
+          if (iS + 2 >= packed_len) {
             break;
           }
-          if (*sData != 0x5c) {
-            *dData++ = *sData;
-            sData++;
-            iS++;
-            iD++;
-          } else {
-            uint8_t nFill = sData[1];  // number to be filled
-            uint8_t cFill = sData[2];  // data to be filled
-            for (unsigned int i = 0; i < nFill; i++) {
-              *dData++ = cFill;
+          uint8_t nFill = sData[iS + 1];  // number to be filled
+          uint8_t cFill = sData[iS + 2];  // data to be filled
+          for (unsigned int i = 0; i < nFill; i++) {
+            if (HDtype) {
+              put(cFill);
+            } else {
+              put(((cFill & 0x0f) << 4) + 0x0f);
+              put((cFill & 0xf0) + 0x0f);
             }
-            sData += 3;
-            iS += 3;
-            iD += nFill;
           }
-        } else {  // not HDtype
-          if (*sData != 0x5c) {
-            *dData++ = (((*sData) & 0x0f) << 4) + 0x0f;
-            *dData++ = ((*sData) & 0xf0) + 0x0f;
-            sData++;
-            iS++;
-            iD += 2;
-          } else {
-            uint8_t nFill = sData[1];
-            uint8_t cFill = sData[2];
-
-            for (unsigned int i = 0; i < nFill; i++) {
-              *dData++ = ((cFill & 0x0f) << 4) + 0x0f;
-              *dData++ = (cFill & 0xf0) + 0x0f;
-            }
-            sData += 3;
-            iS += 3;
-            iD += nFill * 2;
-          }
+          iS += 3;
         }
       }
       if (iD != returns_per_line) {
-        while (iS < pSData->length - 8 && iD <= returns_per_line) {
+        while (iS < raw_len && iD <= returns_per_line) {
           if (HDtype) {
-            *dData++ = *sData;
-            sData++;
-            iS++;
-            iD++;
+            put(sData[iS]);
           } else {
-            *dData++ = ((*sData) & 0x0f) << 4;
-            *dData++ = (*sData) & 0xf0;
-            sData++;
-            iS++;
-            iD += 2;
+            put((sData[iS] & 0x0f) << 4);
+            put(sData[iS] & 0xf0);
           }
+          iS++;
         }
       }
 
@@ -1031,7 +1055,7 @@ void RaymarineReceive::ProcessScanData(const UINT8 *data, int len) {
 
       nextOffset += pSData->length;
       m_ri->m_statistics.spokes++;
-      unsigned int spoke = sHeader->azimuth;
+      unsigned int spoke = sHeader->azimuth % LINES_PER_ROTATION;
       if (m_next_spoke >= 0 && (int)spoke != m_next_spoke) {
         if ((int)spoke > m_next_spoke) {
           m_ri->m_statistics.missing_spokes += spoke - m_next_spoke;
@@ -1117,31 +1141,31 @@ void RaymarineReceive::ProcessQuantumScanData(const UINT8 *data, int len) {
 
     wxLongLong nowMillis = wxGetLocalTimeMillis();
     int nextOffset = sizeof(QuantumHeader);
-    UINT8 unpacked_data[1024], *dataPtr = 0;
+    UINT8 unpacked_data[1024] = {0}, *dataPtr = 0;
 
-    uint8_t *dData = (uint8_t *)unpacked_data;
-    uint8_t *sData = (uint8_t *)data + nextOffset;
+    if (qheader->returns_per_range == 0 || qheader->data_len > len - nextOffset) {
+      LOG_RECEIVE(wxT("Invalid Quantum scan header"));
+      return;
+    }
 
-    unsigned int iS = 0;
-    unsigned int iD = 0;
-    while (iS < qheader->data_len) {
-      if (iD >= 1024) {  // remove trailing zero's
-        break;
-      }
-      if (*sData != 0x5c) {
-        *dData++ = *sData;
-        sData++;
-        iS++;
-        iD++;
+    // Reads stay inside the datagram and writes inside unpacked_data.
+    const uint8_t *sData = (const uint8_t *)data + nextOffset;
+    const size_t packed_len = qheader->data_len;
+    size_t iS = 0;
+    size_t iD = 0;
+    while (iS < packed_len && iD < sizeof(unpacked_data)) {
+      if (sData[iS] != 0x5c) {
+        unpacked_data[iD++] = sData[iS++];
       } else {
-        uint8_t nFill = sData[1];  // number to be filled
-        uint8_t cFill = sData[2];  // data to be filled
-        for (unsigned int i = 0; i < nFill; i++) {
-          *dData++ = cFill;
+        if (iS + 2 >= packed_len) {
+          break;
         }
-        sData += 3;
+        uint8_t nFill = sData[iS + 1];  // number to be filled
+        uint8_t cFill = sData[iS + 2];  // data to be filled
+        for (unsigned int i = 0; i < nFill && iD < sizeof(unpacked_data); i++) {
+          unpacked_data[iD++] = cFill;
+        }
         iS += 3;
-        iD += nFill;
       }
     }  // end of while, only one spoke per packet
 

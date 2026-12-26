@@ -482,6 +482,16 @@ void RadarInfo::ProcessRadarSpoke(SpokeBearing angle, SpokeBearing bearing, uint
   int orientation;
   int i;
   RadarInfo *m_ri = this;
+
+  // The receivers pass on what came off the network. Everything below holds
+  // m_spokes lines of m_spoke_len_max bytes, and uses the last byte of a spoke.
+  if (angle < 0 || (size_t)angle >= m_spokes || bearing < 0 || (size_t)bearing >= m_spokes || len < 2) {
+    return;
+  }
+  if (len > m_spoke_len_max) {
+    len = m_spoke_len_max;
+  }
+
   m_ri->m_actual_range_meters = range_meters;
   wxCriticalSectionLocker lock(m_lock_last_spoke);
   m_last_received_spoke = MOD_SPOKES(this, bearing);
@@ -494,7 +504,7 @@ void RadarInfo::ProcessRadarSpoke(SpokeBearing angle, SpokeBearing bearing, uint
     return;
   }
 
-  for (i = 0; i < m_main_bang_size.GetValue(); i++) {
+  for (i = 0; i < m_main_bang_size.GetValue() && i < (int)len; i++) {
     data[i] = 0;
   }
   int threshold = m_threshold.GetValue();
