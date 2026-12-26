@@ -995,7 +995,7 @@ void RaymarineReceive::ProcessScanData(const UINT8 *data, int len) {
                     pSData->length, pSData->data_len);
         break;
       }
-      UINT8 unpacked_data[10240], *dataPtr = 0;
+      UINT8 unpacked_data[10240] = {0}, *dataPtr = 0;
 
       // Reads stay inside the datagram and writes inside unpacked_data,
       // whatever the lengths and fill counts in the packet say.
