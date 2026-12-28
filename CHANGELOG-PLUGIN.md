@@ -18,6 +18,7 @@ Sections can be: Added Changed Deprecated Removed Fixed Security.
 ### Fixed
 
 - Doppler, sea state, scan speed and other settings stayed at their startup value on a HALO 24 with 2025 firmware, which sends a longer status report than we recognized (#300)
+- Spokes and reports that are shorter, longer or otherwise different from what the radar normally sends are checked before use, instead of being read past their end (#305)
 
 ## [5.7.2]
 
