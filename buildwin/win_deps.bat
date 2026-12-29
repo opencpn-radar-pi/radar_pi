@@ -5,6 +5,9 @@
 :: Initial run will do choco installs requiring administrative
 :: privileges.
 ::
+:: Argument: x64 installs the 64-bit wxWidgets 3.4 that 64-bit OpenCPN links;
+:: anything else the 32-bit wxWidgets 3.2.
+::
 
 :: Install the pathman tool: https://github.com/therootcompany/pathman
 :: Fix PATH so it can be used in this script.
@@ -60,22 +63,32 @@ if errorlevel 1 (
 :: Install pre-compiled wxWidgets and other DLL; add required paths.
 ::
 set SCRIPTDIR=%~dp0
-set WXWIN=%SCRIPTDIR%..\cache\wxWidgets
+if /I "%~1" == "x64" (
+  set "WX_VERSION=3.4.0"
+  set "WX_DLL_ARCHIVE=wxMSW-3.4.0_vc14x_x64_ReleaseDLL.7z"
+  set "WX_DEV_ARCHIVE=wxMSW-3.4.0_vc14x_x64_Dev.7z"
+  set "WX_LIB_SUBDIR=vc14x_x64_dll"
+  set "WXWIN=%SCRIPTDIR%..\cache\wxWidgets-x64"
+) else (
+  set "WX_VERSION=3.2.6"
+  set "WX_DLL_ARCHIVE=wxMSW-3.2.6_vc14x_ReleaseDLL.7z"
+  set "WX_DEV_ARCHIVE=wxMSW-3.2.6_vc14x_Dev.7z"
+  set "WX_LIB_SUBDIR=vc14x_dll"
+  set "WXWIN=%SCRIPTDIR%..\cache\wxWidgets"
+)
+set "WX_DL=https://github.com/wxWidgets/wxWidgets/releases/download/v%WX_VERSION%"
 set wxWidgets_ROOT_DIR=%WXWIN%
 set wxWidgets_LIB_DIR=%WXWIN%\lib\vc_dll
 if not exist "%WXWIN%" (
   wget --version > nul 2>&1 || choco install --no-progress -y wget
-  wget -q https://github.com/wxWidgets/wxWidgets/releases/download/v3.2.6/wxWidgets-3.2.6-headers.7z ^
-      -O wxWidgetsHeaders.7z
-  wget -q https://github.com/wxWidgets/wxWidgets/releases/download/v3.2.6/wxMSW-3.2.6_vc14x_ReleaseDLL.7z ^
-      -O wxWidgetsDLL.7z
-  wget -q https://github.com/wxWidgets/wxWidgets/releases/download/v3.2.6/wxMSW-3.2.6_vc14x_Dev.7z ^
-      -O wxWidgetsDev.7z
+  wget -q %WX_DL%/wxWidgets-%WX_VERSION%-headers.7z -O wxWidgetsHeaders.7z
+  wget -q %WX_DL%/%WX_DLL_ARCHIVE% -O wxWidgetsDLL.7z
+  wget -q %WX_DL%/%WX_DEV_ARCHIVE% -O wxWidgetsDev.7z
   7z i > nul 2>&1 || choco install -y 7zip
   7z x -aoa wxWidgetsHeaders.7z -o%WXWIN%
   7z x -aoa wxWidgetsDLL.7z -o%WXWIN%
   7z x -aoa wxWidgetsDev.7z -o%WXWIN%
-  ren "%WXWIN%\lib\vc14x_dll" vc_dll
+  ren "%WXWIN%\lib\%WX_LIB_SUBDIR%" vc_dll
 )
 pathman add "%WXWIN%" > nul
 pathman add "%wxWidgets_LIB_DIR%" > nul

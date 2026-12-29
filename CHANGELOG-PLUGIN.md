@@ -11,6 +11,10 @@ Sections can be: Added Changed Deprecated Removed Fixed Security.
 
 ## [Unreleased]
 
+### Added
+
+- A 64-bit Windows build (msvc-64) for 64-bit OpenCPN, linked against wxWidgets 3.4
+
 ## [5.7.3]
 
 ### Added
