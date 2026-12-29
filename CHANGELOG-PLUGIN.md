@@ -11,6 +11,10 @@ Sections can be: Added Changed Deprecated Removed Fixed Security.
 
 ## [Unreleased]
 
+### Changed
+
+- A radar that this OpenCPN switched to transmit goes to standby when OpenCPN quits; a radar switched on by a plotter or another OpenCPN is left alone (#256)
+
 ## [5.7.3]
 
 ### Added
