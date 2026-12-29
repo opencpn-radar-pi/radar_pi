@@ -536,6 +536,32 @@ public:
     void OnAlarmClick(wxCommandEvent& event);
 };
 
+// wxMSW draws a button itself once it has a background colour, which OpenCPN's
+// dusk and night colour schemes give every button, and it finds the button to
+// draw by its window id. Buttons that shared a command id were therefore all
+// drawn with the first one's label (#239). Such a button gets a window id of
+// its own instead, and passes its clicks on to the dialog under the command id.
+inline bool IsSharedCommandId(wxWindowID id)
+{
+    return id == ID_CONTROL_BUTTON || id == ID_BACK || id == ID_TRANSMIT_STANDBY;
+}
+
+inline wxWindowID OwnWindowId(wxWindowID id)
+{
+    return IsSharedCommandId(id) ? wxID_ANY : id;
+}
+
+inline void SendClicksAs(wxButton* button, wxWindowID id)
+{
+    if (!IsSharedCommandId(id)) {
+        return;
+    }
+    button->Bind(wxEVT_BUTTON, [id](wxCommandEvent& event) {
+        event.SetId(id);
+        event.Skip();
+    });
+}
+
 class RadarButton : public wxButton {
 public:
     RadarButton() {
@@ -545,8 +571,9 @@ public:
     RadarButton(ControlsDialog* parent, wxWindowID id, wxSize buttonSize,
         const wxString& label)
     {
-        Create(parent, id, label, wxDefaultPosition, buttonSize, 0,
-            wxDefaultValidator, label);
+        Create(parent, OwnWindowId(id), label, wxDefaultPosition, buttonSize,
+            0, wxDefaultValidator, label);
+        SendClicksAs(this, id);
 
         m_parent = parent;
         m_pi = m_parent->m_pi;
@@ -603,8 +630,9 @@ public:
         const wxString& label, ControlInfo& ctrl, RadarControlItem* item,
         const wxString& newUnit = wxT(""), const wxString& newComment = wxT(""))
     {
-        Create(parent, id, label + wxT("\n"), wxDefaultPosition, g_buttonSize,
-            0, wxDefaultValidator, label);
+        Create(parent, OwnWindowId(id), label + wxT("\n"), wxDefaultPosition,
+            g_buttonSize, 0, wxDefaultValidator, label);
+        SendClicksAs(this, id);
 
         m_parent = parent;
         m_pi = m_parent->m_pi;
@@ -659,8 +687,9 @@ public:
     RadarRangeControlButton(ControlsDialog* parent, wxWindowID id,
         wxSize buttonSize, const wxString& label, RadarControlItem* item)
     {
-        Create(parent, id, label + wxT("\n"), wxDefaultPosition, buttonSize, 0,
-            wxDefaultValidator, label);
+        Create(parent, OwnWindowId(id), label + wxT("\n"), wxDefaultPosition,
+            buttonSize, 0, wxDefaultValidator, label);
+        SendClicksAs(this, id);
 
         m_parent = parent;
         m_pi = m_parent->m_pi;
