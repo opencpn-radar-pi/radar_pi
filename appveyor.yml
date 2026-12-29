@@ -6,8 +6,11 @@ clone_depth: 10
 image:
   - Visual Studio 2022
 
+# Win32 builds msvc-wx32 for 32-bit OpenCPN against wxWidgets 3.2; x64
+# builds msvc-64 for 64-bit OpenCPN (5.14.3 and later) against wxWidgets 3.4.
 platform:
   - Win32
+  - x64
 
 configuration: RelWithDebInfo
 test: false
@@ -15,7 +18,7 @@ test: false
 before_build:
   - git submodule update --init opencpn-libs
   - set "VS_HOME=C:\Program Files\Microsoft Visual Studio\2022"
-  - call "%VS_HOME%\Community\VC\Auxiliary\Build\vcvars32.bat"
+  - if "%PLATFORM%" == "x64" (call "%VS_HOME%\Community\VC\Auxiliary\Build\vcvars64.bat") else (call "%VS_HOME%\Community\VC\Auxiliary\Build\vcvars32.bat")
 
 build_script:
   - call ci\appveyor.bat
