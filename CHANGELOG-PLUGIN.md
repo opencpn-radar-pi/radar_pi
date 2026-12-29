@@ -11,6 +11,10 @@ Sections can be: Added Changed Deprecated Removed Fixed Security.
 
 ## [Unreleased]
 
+### Added
+
+- A 64-bit Windows build (msvc-64) for 64-bit OpenCPN, linked against wxWidgets 3.4
+
 ### Changed
 
 - A radar that this OpenCPN switched to transmit goes to standby when OpenCPN quits; a radar switched on by a plotter or another OpenCPN is left alone (#256)
