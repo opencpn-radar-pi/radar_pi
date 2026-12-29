@@ -115,9 +115,13 @@ public:
     {
         wxCriticalSectionLocker lock(m_exclusive);
 
-        if (s != m_button_s) {
+        // The button shows the new state with the current value. Before the
+        // radar has reported a value, the button's copy is still "not set",
+        // which showed as an empty label (#195).
+        if (s != m_button_s || m_button_v != m_value) {
             m_mod = true;
             m_button_s = s;
+            m_button_v = m_value;
         }
         m_state = s;
     };
