@@ -11,6 +11,10 @@ Sections can be: Added Changed Deprecated Removed Fixed Security.
 
 ## [Unreleased]
 
+### Fixed
+
+- On a computer that also runs a VPN (Tailscale, WireGuard) or containers, a radar could be found on, and saved with, the wrong network interface, after which no radar data arrived (#302, #303)
+
 ## [5.7.3]
 
 ### Added
