@@ -635,8 +635,19 @@ void RadarInfo::UpdateTransmitState() {
 
   int state = m_state.GetValue();
 
+  // Standby reported by the radar after transmit means someone else, a
+  // plotter perhaps, took it out of transmit: it is no longer ours to stop.
+  if (state == RADAR_TRANSMIT) {
+    m_seen_transmit = true;
+    m_data_lost = false;
+  } else if (state == RADAR_STANDBY && m_seen_transmit && !m_data_lost) {
+    m_seen_transmit = false;
+    m_we_started_transmit = false;
+  }
+
   if (state == RADAR_TRANSMIT && TIMED_OUT(now, m_data_timeout)) {
     m_state.Update(RADAR_STANDBY);
+    m_data_lost = true;
     LOG_VERBOSE(wxT("%s data lost"), m_name.c_str());
   }
   if (state == RADAR_STANDBY && TIMED_OUT(now, m_radar_timeout)) {
@@ -667,13 +678,22 @@ void RadarInfo::RequestRadarState(RadarState state) {
       time_t now = time(0);
       if (state == RADAR_TRANSMIT) {
         m_control->RadarTxOn();
+        m_we_started_transmit = true;
       } else if (state == RADAR_STANDBY) {
         m_control->RadarTxOff();
+        m_we_started_transmit = false;
       } else {
         LOG_INFO(wxT("%s unexpected status request %d"), m_name.c_str(), state);
       }
       m_stayalive_timeout = now + STAYALIVE_TIMEOUT;
     }
+  }
+}
+
+void RadarInfo::StandbyIfWeStartedTransmit() {
+  if (m_we_started_transmit && m_state.GetValue() == RADAR_TRANSMIT && m_control) {
+    LOG_INFO(wxT("%s to standby, as this OpenCPN switched it to transmit"), m_name.c_str());
+    m_control->RadarTxOff();
   }
 }
 
@@ -1588,6 +1608,7 @@ void RadarInfo::CheckTimedTransmit() {
       SetControlValue(CT_TIMED_RUN, m_timed_run, 0);
       SetControlValue(CT_TIMED_IDLE, m_timed_idle, 0);
       m_control->RadarTxOn();
+      m_we_started_transmit = true;
     }
 
     return;  // hardware versions do not need the rest of the code
