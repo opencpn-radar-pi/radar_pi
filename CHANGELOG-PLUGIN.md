@@ -11,6 +11,12 @@ Sections can be: Added Changed Deprecated Removed Fixed Security.
 
 ## [Unreleased]
 
+### Fixed
+
+- The radar menu and the radar type selection were cut off at the bottom on some Linux desktops, hiding the last button or the OK and Cancel buttons (#257)
+- In OpenCPN's dusk and night colour schemes on Windows, many radar control buttons showed the Threshold button's label (#239)
+- A control the radar had not reported yet, such as Noise rejection, showed an empty value after its first click (#195)
+
 ## [5.7.3]
 
 ### Added
