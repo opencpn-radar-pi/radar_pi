@@ -78,6 +78,7 @@ SelectDialog::SelectDialog(wxWindow *parent, radar_pi *pi)
   DimeWindow(this);
 
   Fit();
+  FitAgainWhenShown(this);
   SetLayoutAdaptationMode(wxDIALOG_ADAPTATION_MODE_ENABLED);
 }
 

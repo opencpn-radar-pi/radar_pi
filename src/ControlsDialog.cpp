@@ -407,6 +407,7 @@ bool ControlsDialog::Create(wxWindow* parent, radar_pi* ppi, RadarInfo* ri, wxWi
   }
 
   CreateControls();
+  FitAgainWhenShown(this);
   return true;
 }
 
