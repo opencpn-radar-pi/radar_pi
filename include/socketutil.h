@@ -39,10 +39,20 @@
 
 PLUGIN_BEGIN_NAMESPACE
 
+#ifdef __WXMSW__
+#define RADAR_IFF_POINTOPOINT IFF_POINTTOPOINT
+#else
+#define RADAR_IFF_POINTOPOINT IFF_POINTOPOINT
+#endif
+
+// A point-to-point link (a VPN such as Tailscale or WireGuard, PPP, an IP
+// tunnel) is not a LAN segment and has no radar on the other end, so it is
+// not searched.
 #define VALID_IPV4_ADDRESS(i)                                                  \
     (i && i->ifa_addr && i->ifa_addr->sa_family == AF_INET                     \
         && (i->ifa_flags & IFF_UP) > 0 && (i->ifa_flags & IFF_LOOPBACK) == 0   \
-        && (i->ifa_flags & IFF_MULTICAST) > 0)
+        && (i->ifa_flags & IFF_MULTICAST) > 0                                  \
+        && (i->ifa_flags & RADAR_IFF_POINTOPOINT) == 0)
 
 // easy define of mcast addresses. Note that these are in network order already.
 #define IPV4_ADDR(a, b, c, d)                                                  \

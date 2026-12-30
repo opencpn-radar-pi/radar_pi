@@ -15,8 +15,13 @@ Sections can be: Added Changed Deprecated Removed Fixed Security.
 
 - A 64-bit Windows build (msvc-64) for 64-bit OpenCPN, linked against wxWidgets 3.4
 
+### Changed
+
+- A radar that this OpenCPN switched to transmit goes to standby when OpenCPN quits; a radar switched on by a plotter or another OpenCPN is left alone (#256)
+
 ### Fixed
 
+- On a computer that also runs a VPN (Tailscale, WireGuard) or containers, a radar could be found on, and saved with, the wrong network interface, after which no radar data arrived (#302, #303)
 - The radar menu and the radar type selection were cut off at the bottom on some Linux desktops, hiding the last button or the OK and Cancel buttons (#257)
 - In OpenCPN's dusk and night colour schemes on Windows, many radar control buttons showed the Threshold button's label (#239)
 - In the dusk and night colour schemes on Windows, disabled radar control buttons were unreadable, and the buttons had a light frame and turned light under the mouse (#239)
