@@ -99,7 +99,7 @@ bool GuardZoneBogey::Create(wxWindow *parent, radar_pi *pi, wxWindowID id, const
   wxButton *bClose = new wxButton(this, ID_CLOSE, _("Close"), wxDefaultPosition, wxDefaultSize, 0);
   GuardZoneBogeySizer->Add(bClose, 0, wxALL, border);
 
-  DimeWindow(this);
+  DimeRadarWindow(this);
 
   Fit();
   SetMinSize(GetBestSize());

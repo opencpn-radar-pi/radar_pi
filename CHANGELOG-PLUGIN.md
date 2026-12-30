@@ -22,6 +22,11 @@ Sections can be: Added Changed Deprecated Removed Fixed Security.
 ### Fixed
 
 - On a computer that also runs a VPN (Tailscale, WireGuard) or containers, a radar could be found on, and saved with, the wrong network interface, after which no radar data arrived (#302, #303)
+- The radar menu and the radar type selection were cut off at the bottom on some Linux desktops, hiding the last button or the OK and Cancel buttons (#257)
+- In OpenCPN's dusk and night colour schemes on Windows, many radar control buttons showed the Threshold button's label (#239)
+- In the dusk and night colour schemes on Windows, disabled radar control buttons were unreadable, and the buttons had a light frame and turned light under the mouse (#239)
+- In the dusk and night colour schemes on Windows, the radar windows now have a dark title bar (#239)
+- A control the radar had not reported yet, such as Noise rejection, showed an empty value after its first click (#195)
 
 ## [5.7.3]
 

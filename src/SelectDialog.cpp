@@ -75,9 +75,10 @@ SelectDialog::SelectDialog(wxWindow *parent, radar_pi *pi)
   topSizer->Add(selectSizer);
   topSizer->Add(DialogButtonSizer, 0, wxALIGN_RIGHT | wxALL, border_size);
 
-  DimeWindow(this);
+  DimeRadarWindow(this);
 
   Fit();
+  FitAgainWhenShown(this);
   SetLayoutAdaptationMode(wxDIALOG_ADAPTATION_MODE_ENABLED);
 }
 

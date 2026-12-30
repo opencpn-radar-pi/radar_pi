@@ -181,4 +181,22 @@ struct ExtendedPosition {
     double sd_speed_kn; // standard deviation of the speed in knots
 };
 
+// GTK only learns the size of the window manager's title bar once a window is
+// on screen. Until then wxGTK guesses it, and when the guess is too small,
+// Fit() leaves the window short by the difference: the bottom row of buttons
+// was cut off (#257). Fitting once more after the window is shown corrects it.
+inline void FitAgainWhenShown(wxTopLevelWindow* window)
+{
+    window->Bind(wxEVT_SHOW, [window](wxShowEvent& event) {
+        if (event.IsShown()) {
+            window->CallAfter([window]() { window->Fit(); });
+        }
+        event.Skip();
+    });
+}
+
+// OpenCPN's DimeWindow, and on Windows a title bar to go with it: dark in the
+// dusk and night colour schemes, as Windows draws it light otherwise.
+void DimeRadarWindow(wxWindow* window);
+
 #endif

@@ -120,6 +120,53 @@ const string ControlTypeNames[CT_MAX] = {
 #undef CONTROL_TYPE
 };
 
+#ifdef __WXMSW__
+#include <wx/msw/wrapwin.h>
+
+static COLORREF Blend(const wxColour& from, const wxColour& to, int percent) {
+  auto mix = [percent](int a, int b) { return a + (b - a) * percent / 100; };
+  return RGB(mix(from.Red(), to.Red()), mix(from.Green(), to.Green()), mix(from.Blue(), to.Blue()));
+}
+
+bool DrawButtonOnDarkBackground(wxButton* button, WXDRAWITEMSTRUCT* item) {
+  const wxColour back = button->GetBackgroundColour();
+  if (!button->UseBgCol() || !back.IsOk() || back.GetLuminance() >= 0.5) {
+    return false;
+  }
+  const wxColour text = button->GetForegroundColour();
+  DRAWITEMSTRUCT* dis = (DRAWITEMSTRUCT*)item;
+  HDC hdc = dis->hDC;
+  RECT rect = dis->rcItem;
+  const bool pushed = (dis->itemState & ODS_SELECTED) != 0;
+  const bool disabled = (dis->itemState & ODS_DISABLED) != 0;
+
+  HBRUSH fill = ::CreateSolidBrush(pushed ? Blend(back, text, 15) : RGB(back.Red(), back.Green(), back.Blue()));
+  ::FillRect(hdc, &rect, fill);
+  ::DeleteObject(fill);
+  HBRUSH frame = ::CreateSolidBrush(Blend(back, text, disabled ? 20 : 35));
+  ::FrameRect(hdc, &rect, frame);
+  ::DeleteObject(frame);
+
+  const wxString label = button->GetLabel();
+  HGDIOBJ old_font = ::SelectObject(hdc, button->GetFont().GetHFONT());
+  ::SetTextColor(hdc, disabled ? Blend(back, text, 50) : RGB(text.Red(), text.Green(), text.Blue()));
+  ::SetBkMode(hdc, TRANSPARENT);
+  RECT measured = rect;
+  ::DrawText(hdc, label.t_str(), label.length(), &measured, DT_CALCRECT | DT_CENTER | DT_HIDEPREFIX);
+  const LONG height = measured.bottom - measured.top;
+  rect.top += (rect.bottom - rect.top - height) / 2;
+  ::DrawText(hdc, label.t_str(), label.length(), &rect, DT_CENTER | DT_HIDEPREFIX);
+  ::SelectObject(hdc, old_font);
+
+  if ((dis->itemState & ODS_FOCUS) && !(dis->itemState & ODS_NOFOCUSRECT)) {
+    RECT focus = dis->rcItem;
+    ::InflateRect(&focus, -3, -3);
+    ::DrawFocusRect(hdc, &focus);
+  }
+  return true;
+}
+#endif
+
 wxString guard_zone_names[2];
 
 void RadarControlButton::AdjustValue(int adjustment) {
@@ -407,6 +454,7 @@ bool ControlsDialog::Create(wxWindow* parent, radar_pi* ppi, RadarInfo* ri, wxWi
   }
 
   CreateControls();
+  FitAgainWhenShown(this);
   return true;
 }
 
@@ -1889,7 +1937,7 @@ void ControlsDialog::Resize(bool force) {
     m_control_sizer->Layout();
     m_top_sizer->Layout();
     Fit();
-    DimeWindow(this);
+    DimeRadarWindow(this);
   }
 }
 
