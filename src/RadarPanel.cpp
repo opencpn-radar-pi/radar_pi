@@ -67,7 +67,7 @@ bool RadarPanel::Create() {
   m_sizer->Add(m_text, 0, wxEXPAND | wxALL, 0);
   SetSizer(m_sizer);
 
-  DimeWindow(this);
+  DimeRadarWindow(this);
   Fit();
   Layout();
   m_best_size = wxGetDisplaySize();
@@ -174,7 +174,7 @@ void RadarPanel::ShowFrame(bool visible) {
     m_ri->m_radar_canvas = 0;
     m_text->SetLabel(_("OpenGL mode required"));
     m_sizer->Show(m_text);
-    DimeWindow(this);
+    DimeRadarWindow(this);
     Fit();
     Layout();
   }

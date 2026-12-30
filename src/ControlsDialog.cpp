@@ -1937,7 +1937,7 @@ void ControlsDialog::Resize(bool force) {
     m_control_sizer->Layout();
     m_top_sizer->Layout();
     Fit();
-    DimeWindow(this);
+    DimeRadarWindow(this);
   }
 }
 

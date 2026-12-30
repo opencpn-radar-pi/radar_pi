@@ -49,6 +49,44 @@
 #include "nmea0183.hpp"
 #include "raymarine/RaymarineLocate.h"
 
+#ifdef __WXMSW__
+#include <dwmapi.h>
+
+// Asks Windows (10 from 2004 on, and 11) for a dark title bar, and on 11 for
+// one in the dialog's own colour. Looked up at run time, so an older Windows
+// just keeps its title bar.
+static void SetTitleBarDark(wxWindow* window, bool dark) {
+  using SetAttribute = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
+  static SetAttribute set_attribute = []() -> SetAttribute {
+    HMODULE dwm = ::LoadLibraryW(L"dwmapi.dll");
+    return dwm ? (SetAttribute)::GetProcAddress(dwm, "DwmSetWindowAttribute") : nullptr;
+  }();
+  if (!set_attribute) {
+    return;
+  }
+  const DWORD kUseImmersiveDarkMode = 20, kCaptionColor = 35, kTextColor = 36, kColorDefault = 0xFFFFFFFF;
+  HWND hwnd = (HWND)window->GetHWND();
+  BOOL on = dark;
+  set_attribute(hwnd, kUseImmersiveDarkMode, &on, sizeof(on));
+  const wxColour back = window->GetBackgroundColour();
+  COLORREF caption = dark ? RGB(back.Red(), back.Green(), back.Blue()) : kColorDefault;
+  set_attribute(hwnd, kCaptionColor, &caption, sizeof(caption));
+  // Black, as on the buttons: the white of a dark title bar is too bright at night
+  COLORREF text = dark ? RGB(0, 0, 0) : kColorDefault;
+  set_attribute(hwnd, kTextColor, &text, sizeof(text));
+}
+#endif
+
+void DimeRadarWindow(wxWindow* window) {
+  DimeWindow(window);
+#ifdef __WXMSW__
+  if (window && window->IsTopLevel()) {
+    const wxColour back = window->GetBackgroundColour();
+    SetTitleBarDark(window, back.IsOk() && back.GetLuminance() < 0.5);
+  }
+#endif
+}
+
 namespace RadarPlugin {
 using ::NMEA0183;
 int g_verbose;
@@ -2431,10 +2469,10 @@ void radar_pi::SetColorScheme(PI_ColorScheme cs) {
   for (size_t r = 0; r < M_SETTINGS.radar_count; r++) {
     if (m_radar[r]) {
       if (m_radar[r]->m_control_dialog) {
-        DimeWindow(m_radar[r]->m_control_dialog);
+        DimeRadarWindow(m_radar[r]->m_control_dialog);
       }
       if (m_radar[r]->m_radar_panel) {
-        DimeWindow(m_radar[r]->m_radar_panel);
+        DimeRadarWindow(m_radar[r]->m_radar_panel);
       }
       // Recompute radar colors with new brightness for color scheme
       m_radar[r]->ComputeColourMap();
@@ -2442,7 +2480,7 @@ void radar_pi::SetColorScheme(PI_ColorScheme cs) {
   }
 
   if (m_pMessageBox) {
-    DimeWindow(m_pMessageBox);
+    DimeRadarWindow(m_pMessageBox);
   }
 }
 

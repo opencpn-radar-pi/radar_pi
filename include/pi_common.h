@@ -195,4 +195,8 @@ inline void FitAgainWhenShown(wxTopLevelWindow* window)
     });
 }
 
+// OpenCPN's DimeWindow, and on Windows a title bar to go with it: dark in the
+// dusk and night colour schemes, as Windows draws it light otherwise.
+void DimeRadarWindow(wxWindow* window);
+
 #endif
