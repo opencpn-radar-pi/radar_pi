@@ -562,8 +562,25 @@ inline void SendClicksAs(wxButton* button, wxWindowID id)
     });
 }
 
+#ifdef __WXMSW__
+// Draws a button on a dark (dusk or night) background, as Windows itself
+// draws a light frame around it and disabled text in a grey that the dark
+// background hides. Returns false, leaving it to wxWidgets, on a light one.
+bool DrawButtonOnDarkBackground(wxButton* button, WXDRAWITEMSTRUCT* item);
+#define RADAR_BUTTON_DRAWS_ON_DARK_BACKGROUND                                  \
+    bool MSWOnDraw(WXDRAWITEMSTRUCT* item) override                            \
+    {                                                                          \
+        return DrawButtonOnDarkBackground(this, item)                          \
+            || wxButton::MSWOnDraw(item);                                      \
+    }
+#else
+#define RADAR_BUTTON_DRAWS_ON_DARK_BACKGROUND
+#endif
+
 class RadarButton : public wxButton {
 public:
+    RADAR_BUTTON_DRAWS_ON_DARK_BACKGROUND
+
     RadarButton() {
 
     };
@@ -622,6 +639,8 @@ class RadarControlButton : public wxButton {
     friend class RadarRangeControlButton;
 
 public:
+    RADAR_BUTTON_DRAWS_ON_DARK_BACKGROUND
+
     RadarControlButton() {
 
     };
