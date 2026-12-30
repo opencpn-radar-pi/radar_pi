@@ -15,6 +15,10 @@ Sections can be: Added Changed Deprecated Removed Fixed Security.
 
 - A 64-bit Windows build (msvc-64) for 64-bit OpenCPN, linked against wxWidgets 3.4
 
+### Changed
+
+- A radar that this OpenCPN switched to transmit goes to standby when OpenCPN quits; a radar switched on by a plotter or another OpenCPN is left alone (#256)
+
 ### Fixed
 
 - On a computer that also runs a VPN (Tailscale, WireGuard) or containers, a radar could be found on, and saved with, the wrong network interface, after which no radar data arrived (#302, #303)

@@ -472,6 +472,12 @@ bool radar_pi::DeInit(void) {
     m_update_timer = 0;
   }
 
+  // Before the receive threads stop: a radar this OpenCPN switched on should
+  // not keep transmitting after it quits (#256).
+  for (size_t r = 0; r < M_SETTINGS.radar_count; r++) {
+    m_radar[r]->StandbyIfWeStartedTransmit();
+  }
+
   StopRadarLocators();
 
   // Stop processing in all radars.

@@ -212,6 +212,11 @@ public:
     time_t m_data_timeout; // When we consider the data to be obsolete (radar no
                            // longer sending data)
     time_t m_stayalive_timeout; // When we will send another stayalive ping
+    // This OpenCPN switched the radar to transmit and nobody has put it back
+    // in standby since, so it goes to standby when OpenCPN quits.
+    bool m_we_started_transmit = false;
+    bool m_seen_transmit = false; // the radar reported transmit since then
+    bool m_data_lost = false; // standby only because the data stopped
 #define STAYALIVE_TIMEOUT (1) // Send data every 1 seconds to ping radar
 #define DATA_TIMEOUT (5)
 
@@ -269,6 +274,7 @@ public:
     void CalculateRotationSpeed(SpokeBearing angle);
     void UpdateTransmitState();
     void RequestRadarState(RadarState state);
+    void StandbyIfWeStartedTransmit();
     int GetDrawTime()
     {
         wxCriticalSectionLocker lock(m_exclusive);
