@@ -188,6 +188,19 @@ SOCKET startUDPMulticastReceiveSocket(const NetworkAddress &interface_address, c
     goto fail;
   }
 
+#ifdef IP_MULTICAST_ALL
+  {
+    // Linux otherwise delivers a group's packets to every socket bound to the
+    // port, whichever interface it joined the group on, so the interface a
+    // radar was seen on could be any of them, a VPN or container bridge too.
+    int zero = 0;
+    if (setsockopt(rx_socket, IPPROTO_IP, IP_MULTICAST_ALL, (const char *)&zero, sizeof(zero))) {
+      error_message << _("Cannot limit multicast reception to the interface");
+      goto fail;
+    }
+  }
+#endif
+
   if (::bind(rx_socket, (struct sockaddr *)&listenAddress, sizeof(listenAddress)) < 0) {
     error_message << _("Cannot bind UDP socket to port ") << ntohs(mcast_address.port);
     goto fail;
